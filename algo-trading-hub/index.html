@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algo Trading Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk's research sheet — precise, calm, numbers first.
+   IDEA: a financial paper's strategy leader page: one finding as title, the equity curve as the picture.
+   PICTURE: the selected strategy's equity curve vs buy-and-hold, with a position strip and drawdown beneath.
+   COLOUR and TYPE: white, ink #121212, red #e3120b accent, slate #2e6f8e, pale panels #e3ecf0; Source Serif 4 + Inter.
+   LAYOUT: red tab, headline, controls row, chart + KPIs, leaderboard, rule book, data desk. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#5b6670,#9aabb5);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#6fb3d4);--pan:light-dark(#e3ecf0,#18262e);--rule:light-dark(#d3dde2,#2a3a44);--bh:light-dark(#9aa7b0,#5d6f7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;margin-bottom:12px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 8px}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:20px 0 6px;padding:14px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:8px 10px}
+input[type=number]{width:96px}textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,Menlo,monospace}
+button{cursor:pointer;font-weight:600;background:var(--pan)}button.pri{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--sl);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.chk input{min-height:0;width:20px;height:20px}
+.params{display:flex;flex-wrap:wrap;gap:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:16px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.sm{min-height:110px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule);align-self:start}
+.kpi{background:var(--bg);padding:10px 12px}.kpi b{display:block;font-size:24px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}.kpi i{font-style:normal;font-size:13px;color:var(--mut);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin:6px 0}.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.note{font-size:13px;color:var(--mut)}.src{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--pan)}
+.src.sim{background:light-dark(#fde3e1,#3a1d1c)}
+.rule{background:var(--pan);padding:16px 18px;margin-top:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:start}
+.rule p{margin:0;max-width:75ch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th{font-size:13px;color:var(--mut);font-weight:500}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr.on{background:var(--pan)}
+.neg{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.card{background:var(--bg);padding:16px}.card h3{margin:0 0 4px;font-size:17px}.card p{margin:0 0 10px;font-size:15px}
+.card .sec{font-size:13px;color:var(--mut)}
+pre{overflow-x:auto;background:var(--pan);padding:12px;font-size:13px;line-height:1.4;margin:8px 0 0;max-height:260px}
+.assets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 20px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.prog{font-size:14px;color:var(--sl);min-height:22px;margin-top:8px}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.rule{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.fig{min-height:260px}.hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.fig path.eq{transition:opacity .3s}}
+</style></head><body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<span class="tab">Algo Trading Hub</span>
+<h1 id="title">15 strategies from “151 Trading Strategies”, backtested on indices, gold, crypto and stocks</h1>
+<p class="lede">Each strategy follows the rules in Kakushadze &amp; Serur (2018). Signals are taken at the close and filled at the next close, with costs charged on every change in position. Pick an asset and a strategy, or rank all 15 below.</p>
+<div class="ctl">
+<label class="f">Asset<select id="asset"></select></label>
+<label class="f">Strategy<select id="strat"></select></label>
+<label class="f">Cost per trade, bps<input id="cost" type="number" min="0" max="100" step="1" value="5"></label>
+<label class="chk"><input id="ls" type="checkbox"> Allow shorts</label>
+<div class="params" id="params"></div>
+</div>
+<p class="note" id="dataline"></p>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:8px"><div class="wrap">
+<div class="grid">
+<div>
+<div class="legend"><span><i class="sw" style="background:var(--red)"></i>Strategy</span><span><i class="sw" style="background:var(--bh)"></i><span id="bhname">Buy and hold</span></span><span><i class="sw" style="background:var(--sl);height:8px"></i>Long</span><span><i class="sw" style="background:var(--red);height:8px;opacity:.5"></i>Short</span></div>
+<div class="fig" id="eqfig"><svg id="eq" role="img" aria-label="Equity curve"></svg></div>
+<div class="fig sm" id="ddfig"><svg id="dd" role="img" aria-label="Position and drawdown"></svg></div>
+</div>
+<div class="kpis" id="kpis"></div>
+</div>
+<div class="rule"><div><h3 id="rname" style="margin:0 0 4px"></h3><p id="rtext"></p></div><button id="copy" type="button">Copy Pine Script</button></div>
+</div></section>
+
+<section class="band" style="background:var(--pan)"><div class="wrap">
+<h2 id="lbtitle">All 15 strategies ranked</h2>
+<p class="lede" id="lbsub"></p>
+<div class="scroll" style="margin-top:14px;background:var(--bg)"><table><thead><tr><th>Strategy</th><th class="hide-s">§</th><th>Total</th><th>CAGR</th><th>Sharpe</th><th>Max DD</th><th class="hide-s">Trades</th><th class="hide-s">In market</th></tr></thead><tbody id="lb"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Load prices</h2>
+<p class="lede">The page opens on simulated prices so every chart works straight away. Load real daily bars through your Tauric connector, or paste your own CSV. Ticked assets form the basket for the four multi-asset strategies (§3.8, 4.1.2, 4.6, 10.3).</p>
+<div class="assets" id="assets"></div>
+<div class="row">
+<label class="f">Years of history<select id="yrs"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<button class="pri" id="load" type="button">Load real prices for ticked assets</button>
+</div>
+<div class="row" style="margin-top:14px">
+<label class="f">Add symbol<input id="nsym" placeholder="e.g. TSLA, ES, XRP-USDT" style="width:220px"></label>
+<label class="f">Kind<select id="nkind"><option value="stock">Stock or ETF</option><option value="future">Futures root</option><option value="crypto">Crypto pair (USDT)</option></select></label>
+<button id="add" type="button">Add and load</button>
+</div>
+<div class="prog" id="prog" role="status"></div>
+<details style="margin-top:16px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Paste your own CSV (date,open,high,low,close)</summary>
+<div class="row" style="margin-top:8px"><label class="f">Name<input id="cname" value="MY-ASSET" style="width:180px"></label></div>
+<textarea id="csv" placeholder="2024-01-02,100,101,99,100.5&#10;2024-01-03,100.5,102,100,101.7"></textarea>
+<button id="csvgo" type="button" style="margin-top:8px">Import CSV</button></details>
+</div></section>
+
+<section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
+<h2>The rule book</h2>
+<p class="lede">The 15 strategies, with their section in the paper. The first eleven trade one chart and come with Pine Script v5 for TradingView. The last four trade a basket and run only here.</p>
+<div class="cards" id="cards" style="margin-top:16px"></div>
+<p class="note" style="margin-top:20px">Source: Z. Kakushadze and J. A. Serur, <a href="https://ssrn.com/abstract=3247865">151 Trading Strategies</a>, SSRN 3247865 (2018). Backtests ignore slippage beyond the cost setting, funding, borrow fees and taxes. Past results don’t predict future ones. This is research, not investment advice.</p>
+</div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(x,d=1)=>isFinite(x)?(x*100).toFixed(d)+'%':'–';
+const num=(x,d=2)=>isFinite(x)?x.toFixed(d):'–';
+
+/* ---------- universe ---------- */
+const UNI=[
+ {s:'SPY',k:'stock',c:'Indices',p0:450,v:.17,m:.10},{s:'QQQ',k:'stock',c:'Indices',p0:380,v:.22,m:.14},
+ {s:'DIA',k:'stock',c:'Indices',p0:350,v:.15,m:.08},{s:'IWM',k:'stock',c:'Indices',p0:190,v:.23,m:.05},
+ {s:'GLD',k:'stock',c:'Gold',p0:180,v:.15,m:.12},{s:'GC',k:'future',c:'Gold',p0:1950,v:.16,m:.12},
+ {s:'BTC-USDT',k:'crypto',c:'Crypto',p0:30000,v:.6,m:.35},{s:'ETH-USDT',k:'crypto',c:'Crypto',p0:1900,v:.7,m:.2},
+ {s:'SOL-USDT',k:'crypto',c:'Crypto',p0:25,v:.9,m:.4},
+ {s:'AAPL',k:'stock',c:'Stocks',p0:170,v:.27,m:.12},{s:'NVDA',k:'stock',c:'Stocks',p0:45,v:.5,m:.45},
+ {s:'MSFT',k:'stock',c:'Stocks',p0:330,v:.25,m:.13},{s:'TSLA',k:'stock',c:'Stocks',p0:220,v:.55,m:.1}];
+const A={}; // symbol -> {meta,bars,src,on}
+
+/* seeded simulated bars with trend regimes */
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function simulate(u,i){
+ const r=rng(97+i*7919),gauss=()=>{let a=0;for(let j=0;j<6;j++)a+=r();return(a-3)*Math.SQRT2};
+ const crypto=u.k==='crypto',ppy=crypto?365:252,bars=[];let d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-3*365);
+ let p=u.p0,reg=0;const end=new Date();
+ while(d<end){const wd=d.getDay();if(crypto||(wd>0&&wd<6)){if(r()<.01)reg=(r()-.45)*1.2;
+  const dv=u.v/Math.sqrt(ppy),ret=(u.m+reg*u.v)/ppy-dv*dv/2+dv*gauss(),o=p;p=p*Math.exp(ret);
+  const hi=Math.max(o,p)*(1+Math.abs(gauss())*dv*.4),lo=Math.min(o,p)*(1-Math.abs(gauss())*dv*.4);
+  bars.push({d:ymd(d),o,h:hi,l:lo,c:p});}d.setDate(d.getDate()+1);}
+ return bars;
+}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+UNI.forEach((u,i)=>A[u.s]={meta:u,bars:simulate(u,i),src:'sim',on:['SPY','QQQ','GLD','BTC-USDT','ETH-USDT','AAPL','NVDA'].includes(u.s)});
+
+/* ---------- indicators ---------- */
+const sma=(a,T)=>{const o=Array(a.length).fill(NaN);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=T)s-=a[i-T];if(i>=T-1)o[i]=s/T}return o};
+const rstd=(a,T)=>{const o=Array(a.length).fill(NaN);for(let i=T-1;i<a.length;i++){let m=0;for(let j=i-T+1;j<=i;j++)m+=a[j];m/=T;let v=0;for(let j=i-T+1;j<=i;j++)v+=(a[j]-m)**2;o[i]=Math.sqrt(v/(T-1))}return o};
+const lret=c=>c.map((x,i)=>i?Math.log(x/c[i-1]):0);
+const hh=(a,T,i)=>{let m=-Infinity;for(let j=i-T;j<i;j++)m=Math.max(m,a[j]);return m};
+const ll=(a,T,i)=>{let m=Infinity;for(let j=i-T;j<i;j++)m=Math.min(m,a[j]);return m};
+const annVol=(c,T,ppy)=>rstd(lret(c),T).map(x=>x*Math.sqrt(ppy));
+
+/* ---------- strategies: each returns weights W[asset][t] decided at close t ---------- */
+const P=(k,label,def,min,max,step=1)=>({k,label,def,min,max,step});
+const S=[
+{id:'ma1',n:'Single moving average',sec:'3.11',multi:0,ps:[P('T','MA length',50,5,400)],
+ txt:'Long while the close is above its T-day moving average. Below it, go flat, or short if shorts are allowed.',
+ run:(b,p,ls)=>{const c=b.c,m=sma(c,p.T);return[c.map((x,i)=>isNaN(m[i])?0:x>m[i]?1:ls?-1:0)]}},
+{id:'ma2',n:'Two moving averages with stop',sec:'3.12',multi:0,ps:[P('a','Fast MA',10,2,200),P('b','Slow MA',30,5,400),P('D','Stop %',2,0,20,.5)],
+ txt:'Enter long when the fast MA crosses above the slow MA, and short on the cross below if shorts are allowed. Exit a long if the close falls more than Δ% below the previous close, and wait for the next cross.',
+ run:(b,p,ls)=>{const c=b.c,f=sma(c,p.a),s=sma(c,p.b),w=[];let st=0;for(let i=0;i<c.length;i++){if(i&&!isNaN(s[i-1])){
+  if(f[i]>s[i]&&f[i-1]<=s[i-1])st=1;else if(f[i]<s[i]&&f[i-1]>=s[i-1])st=ls?-1:0;
+  if(p.D>0&&st>0&&c[i]<(1-p.D/100)*c[i-1])st=0;if(p.D>0&&st<0&&c[i]>(1+p.D/100)*c[i-1])st=0;}w.push(st)}return[w]}},
+{id:'ma3',n:'Three moving averages',sec:'3.13',multi:0,ps:[P('a','MA 1',3,2,50),P('b','MA 2',10,3,100),P('c','MA 3',21,5,300)],
+ txt:'Long when MA1 > MA2 > MA3, exit when MA1 ≤ MA2. Short when MA1 < MA2 < MA3, exit when MA1 ≥ MA2. The third average filters out false signals.',
+ run:(b,p,ls)=>{const c=b.c,x=sma(c,p.a),y=sma(c,p.b),z=sma(c,p.c),w=[];let st=0;for(let i=0;i<c.length;i++){if(!isNaN(z[i])){
+  if(st>0&&x[i]<=y[i])st=0;if(st<0&&x[i]>=y[i])st=0;if(!st&&x[i]>y[i]&&y[i]>z[i])st=1;if(!st&&ls&&x[i]<y[i]&&y[i]<z[i])st=-1;}w.push(st)}return[w]}},
+{id:'piv',n:'Pivot support and resistance',sec:'3.14',multi:0,ps:[],
+ txt:'C = (prior high + low + close)/3, R = 2C − prior low, S = 2C − prior high. Go long above C and take profit at R. Go short below C and cover at S.',
+ run:(b,p,ls)=>{const{h,l,c}=b,w=[0];let st=0;for(let i=1;i<c.length;i++){const C=(h[i-1]+l[i-1]+c[i-1])/3,R=2*C-l[i-1],Sp=2*C-h[i-1];
+  if(st>0&&c[i]>=R)st=0;else if(st<0&&c[i]<=Sp)st=0;else if(!st&&c[i]>C&&c[i]<R)st=1;else if(!st&&ls&&c[i]<C&&c[i]>Sp)st=-1;w.push(st)}return[w]}},
+{id:'dcb',n:'Donchian channel breakout',sec:'3.15',multi:0,ps:[P('T','Channel days',20,5,250)],
+ txt:'Ceiling = highest high and floor = lowest low of the prior T days. A close above the ceiling starts a new up-trend, so go long. A close below the floor exits, or reverses short.',
+ run:(b,p,ls)=>{const{h,l,c}=b,w=[];let st=0;for(let i=0;i<c.length;i++){if(i>=p.T){if(c[i]>hh(h,p.T,i))st=1;else if(c[i]<ll(l,p.T,i))st=ls?-1:0;}w.push(st)}return[w]}},
+{id:'dcf',n:'Donchian channel fade',sec:'3.15',multi:0,ps:[P('T','Channel days',20,5,250),P('z','Entry band %',10,1,40)],
+ txt:'Expect price to bounce inside the channel. Buy in the bottom band of the prior-T-day range and exit at the midline. Short in the top band and exit at the midline.',
+ run:(b,p,ls)=>{const{h,l,c}=b,w=[],e=p.z/100;let st=0;for(let i=0;i<c.length;i++){if(i>=p.T){const u=hh(h,p.T,i),d=ll(l,p.T,i),z=(c[i]-d)/((u-d)||1);
+  if(st>0&&z>=.5)st=0;if(st<0&&z<=.5)st=0;if(!st&&z<=e)st=1;if(!st&&ls&&z>=1-e)st=-1;}w.push(st)}return[w]}},
+{id:'tsm',n:'Trend following, volatility-scaled',sec:'10.4',multi:0,ps:[P('L','Lookback days',63,5,300),P('tv','Vol target %',15,2,60),P('mx','Max leverage',2,.5,4,.5)],
+ txt:'Position = sign(return over L days) × vol target ÷ realised volatility, capped at the leverage limit. Long-only mode drops the shorts.',
+ run:(b,p,ls,ppy)=>{const c=b.c,v=annVol(c,63,ppy);return[c.map((x,i)=>{if(i<p.L||isNaN(v[i]))return 0;const sg=Math.sign(x/c[i-p.L]-1);if(sg<0&&!ls)return 0;return sg*Math.min(p.mx,(p.tv/100)/v[i])})]}},
+{id:'mom',n:'12-minus-1 month momentum',sec:'3.1',multi:0,ps:[P('F','Formation months',12,2,24),P('K','Skip months',1,0,3)],
+ txt:'Once a month, measure the return from F months ago to K months ago, skipping the most recent month because it tends to reverse. Hold long if it’s positive, short if it’s negative.',
+ run:(b,p,ls,ppy)=>{const c=b.c,mo=Math.round(ppy/12),w=[];let st=0;for(let i=0;i<c.length;i++){if(i>=p.F*mo&&i%mo===0){const r=c[i-p.K*mo]/c[i-p.F*mo]-1;st=r>0?1:ls?-1:0}w.push(i>=p.F*mo?st:0)}return[w]}},
+{id:'zmr',n:'Mean reversion, z-score',sec:'3.9 / 4.4',multi:0,ps:[P('T','Lookback days',20,5,200),P('k','Entry z',2,.5,4,.25)],
+ txt:'z = (close − T-day mean) ÷ T-day standard deviation. Buy when z < −k and exit when it returns to 0. Short when z > k and exit at 0.',
+ run:(b,p,ls)=>{const c=b.c,m=sma(c,p.T),s=rstd(c,p.T),w=[];let st=0;for(let i=0;i<c.length;i++){if(!isNaN(s[i])&&s[i]>0){const z=(c[i]-m[i])/s[i];
+  if(st>0&&z>=0)st=0;if(st<0&&z<=0)st=0;if(!st&&z<-p.k)st=1;if(!st&&ls&&z>p.k)st=-1;}w.push(st)}return[w]}},
+{id:'mmf',n:'Momentum with MA filter',sec:'4.1.1',multi:0,ps:[P('L','Momentum days',126,20,300),P('T','MA filter',200,20,400)],
+ txt:'Long only when the L-day return is positive and the close is above its T-day average. Short only when both point down.',
+ run:(b,p,ls)=>{const c=b.c,m=sma(c,p.T);return[c.map((x,i)=>{if(i<p.L||isNaN(m[i]))return 0;const r=x/c[i-p.L]-1;return r>0&&x>m[i]?1:ls&&r<0&&x<m[i]?-1:0})]}},
+{id:'vt',n:'Volatility targeting',sec:'6.5',multi:0,ps:[P('tv','Vol target %',12,2,60),P('T','Vol window',20,5,120),P('mx','Max leverage',1.5,.5,4,.25),P('kp','Rebalance band %',20,0,100,5)],
+ txt:'Hold w = σ* ÷ σ in the asset and keep the rest in cash. Only rebalance when |Δw| ÷ w moves past κ, to keep turnover down.',
+ run:(b,p,ls,ppy)=>{const v=annVol(b.c,p.T,ppy),w=[];let cur=0;for(let i=0;i<v.length;i++){if(!isNaN(v[i])&&v[i]>0){const t=Math.min(p.mx,(p.tv/100)/v[i]);if(!cur||Math.abs(t-cur)/cur>p.kp/100)cur=t}w.push(cur)}return[w]}},
+{id:'dual',n:'Dual-momentum rotation',sec:'4.1.2',multi:1,ps:[P('L','Momentum days',126,20,300),P('n','Hold top N',1,1,5),P('R','Rebalance days',21,5,63)],
+ txt:'Every R days, rank the basket by L-day return (relative momentum). Hold the top N in equal weight, but only those with a positive return (absolute momentum). Otherwise hold cash.',
+ run:(B,p)=>{const n=B.length,T=B[0].c.length,W=B.map(()=>Array(T).fill(0));let cur=Array(n).fill(0);for(let t=0;t<T;t++){if(t>=p.L&&t%p.R===0){const r=B.map(b=>b.c[t]/b.c[t-p.L]-1);
+  const top=r.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).slice(0,p.n).filter(x=>x[0]>0);cur=Array(n).fill(0);top.forEach(([,i])=>cur[i]=1/p.n)}for(let i=0;i<n;i++)W[i][t]=cur[i]}return W}},
+{id:'mtf',n:'Multi-asset trend following',sec:'4.6',multi:1,ps:[P('L','Return days',126,20,300),P('T','MA filter',150,20,300),P('R','Rebalance days',21,5,63)],
+ txt:'Every R days, keep the assets with a positive L-day return that close above their T-day average. Weight them by return ÷ volatility so the weights sum to 1. Hold cash if none qualify.',
+ run:(B,p,ls,ppy)=>{const n=B.length,T=B[0].c.length,W=B.map(()=>Array(T).fill(0)),M=B.map(b=>sma(b.c,p.T)),V=B.map(b=>annVol(b.c,63,ppy));let cur=Array(n).fill(0);
+  for(let t=0;t<T;t++){if(t>=Math.max(p.L,p.T)&&t%p.R===0){const raw=B.map((b,i)=>{const r=b.c[t]/b.c[t-p.L]-1;return r>0&&b.c[t]>M[i][t]&&V[i][t]>0?r/V[i][t]:0});const s=raw.reduce((a,x)=>a+x,0);cur=raw.map(x=>s?x/s:0)}for(let i=0;i<n;i++)W[i][t]=cur[i]}return W}},
+{id:'ctr',n:'Cross-sectional contrarian',sec:'10.3',multi:1,ps:[P('L','Return days',5,2,30),P('R','Rebalance days',5,1,21)],
+ txt:'Every R days, compare each asset’s L-day return with the basket average. Buy the losers and short the winners: w ∝ −(Rᵢ − Rₘ) ÷ σᵢ, scaled so Σ|w| = 1. The book is dollar-neutral.',
+ run:(B,p,ls,ppy)=>{const n=B.length,T=B[0].c.length,W=B.map(()=>Array(T).fill(0)),V=B.map(b=>annVol(b.c,63,ppy));let cur=Array(n).fill(0);
+  for(let t=0;t<T;t++){if(t>=Math.max(p.L,63)&&t%p.R===0){const r=B.map(b=>b.c[t]/b.c[t-p.L]-1),m=r.reduce((a,x)=>a+x,0)/n,raw=r.map((x,i)=>-(x-m)/(V[i][t]||1)),s=raw.reduce((a,x)=>a+Math.abs(x),0);cur=raw.map(x=>s?x/s:0)}for(let i=0;i<n;i++)W[i][t]=cur[i]}return W}},
+{id:'pair',n:'Pairs trading',sec:'3.8',multi:2,ps:[P('T','Lookback days',60,20,250),P('k','Entry z',2,1,4,.25),P('x','Exit z',.5,0,2,.25)],
+ txt:'Spread = ln A − β ln B, with β from a rolling regression. When the spread’s z-score passes ±k, short the rich leg and buy the cheap one. Exit when |z| falls below the exit level.',
+ run:(B,p)=>{const[a,b]=B,T=a.c.length,la=a.c.map(Math.log),lb=b.c.map(Math.log),wa=Array(T).fill(0),wb=Array(T).fill(0);let st=0,beta=1;
+  for(let t=p.T;t<T;t++){let mx=0,my=0;for(let j=t-p.T+1;j<=t;j++){mx+=lb[j];my+=la[j]}mx/=p.T;my/=p.T;let cv=0,vx=0;for(let j=t-p.T+1;j<=t;j++){cv+=(lb[j]-mx)*(la[j]-my);vx+=(lb[j]-mx)**2}beta=vx?cv/vx:1;
+   const sp=[];for(let j=t-p.T+1;j<=t;j++)sp.push(la[j]-beta*lb[j]);const m=sp.reduce((x,y)=>x+y,0)/p.T,sd=Math.sqrt(sp.reduce((x,y)=>x+(y-m)**2,0)/(p.T-1)),z=sd?(sp[p.T-1]-m)/sd:0;
+   if(st&&Math.abs(z)<p.x)st=0;if(!st&&z>p.k)st=-1;if(!st&&z<-p.k)st=1;const g=1+Math.abs(beta);wa[t]=st/g;wb[t]=-st*beta/g}return[wa,wb]}}];
+
+/* ---------- Pine Script v5 for single-chart strategies ---------- */
+const H=n=>`//@version=5\nstrategy("${n} (151 TS)", overlay=true, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05)\nls = input.bool(false, "Allow shorts")\n`;
+const PINE={
+ma1:H('Single MA')+`len = input.int(50, "MA length")\nm = ta.sma(close, len)\nplot(m)\nif close > m\n    strategy.entry("L", strategy.long)\nif close < m\n    if ls\n        strategy.entry("S", strategy.short)\n    else\n        strategy.close("L")`,
+ma2:H('Two MA + stop')+`f = ta.sma(close, input.int(10, "Fast"))\ns = ta.sma(close, input.int(30, "Slow"))\nd = input.float(2, "Stop %") / 100\nplot(f), plot(s)\nif ta.crossover(f, s)\n    strategy.entry("L", strategy.long)\nif ta.crossunder(f, s)\n    if ls\n        strategy.entry("S", strategy.short)\n    else\n        strategy.close("L")\nif strategy.position_size > 0 and close < (1 - d) * close[1]\n    strategy.close("L")\nif strategy.position_size < 0 and close > (1 + d) * close[1]\n    strategy.close("S")`,
+ma3:H('Three MA')+`a = ta.sma(close, input.int(3))\nb = ta.sma(close, input.int(10))\nc = ta.sma(close, input.int(21))\nif strategy.position_size > 0 and a <= b\n    strategy.close("L")\nif strategy.position_size < 0 and a >= b\n    strategy.close("S")\nif strategy.position_size == 0 and a > b and b > c\n    strategy.entry("L", strategy.long)\nif ls and strategy.position_size == 0 and a < b and b < c\n    strategy.entry("S", strategy.short)`,
+piv:H('Pivot S/R')+`C = (high[1] + low[1] + close[1]) / 3\nR = 2 * C - low[1]\nS = 2 * C - high[1]\nplot(C), plot(R), plot(S)\nif strategy.position_size > 0 and close >= R\n    strategy.close("L")\nelse if strategy.position_size < 0 and close <= S\n    strategy.close("S")\nelse if strategy.position_size == 0 and close > C and close < R\n    strategy.entry("L", strategy.long)\nelse if ls and strategy.position_size == 0 and close < C and close > S\n    strategy.entry("S", strategy.short)`,
+dcb:H('Donchian breakout')+`len = input.int(20, "Channel")\nup = ta.highest(high, len)[1]\ndn = ta.lowest(low, len)[1]\nplot(up), plot(dn)\nif close > up\n    strategy.entry("L", strategy.long)\nif close < dn\n    if ls\n        strategy.entry("S", strategy.short)\n    else\n        strategy.close("L")`,
+dcf:H('Donchian fade')+`len = input.int(20, "Channel")\ne = input.float(10, "Entry band %") / 100\nup = ta.highest(high, len)[1]\ndn = ta.lowest(low, len)[1]\nz = (close - dn) / math.max(up - dn, syminfo.mintick)\nif strategy.position_size > 0 and z >= 0.5\n    strategy.close("L")\nif strategy.position_size < 0 and z <= 0.5\n    strategy.close("S")\nif strategy.position_size == 0 and z <= e\n    strategy.entry("L", strategy.long)\nif ls and strategy.position_size == 0 and z >= 1 - e\n    strategy.entry("S", strategy.short)`,
+tsm:H('Vol-scaled trend')+`L = input.int(63, "Lookback")\ntv = input.float(15, "Vol target %") / 100\nmx = input.float(2, "Max leverage")\nvol = ta.stdev(math.log(close / close[1]), 63) * math.sqrt(252)\nw = math.min(mx, tv / vol)\ntarget = math.sign(close / close[L] - 1) * w * strategy.equity / close\nif not ls\n    target := math.max(target, 0)\ndiff = target - strategy.position_size\nif math.abs(diff) > 0.1 * math.abs(target) and not na(diff)\n    strategy.order("rb", diff > 0 ? strategy.long : strategy.short, math.abs(diff))`,
+mom:H('12-1 momentum')+`F = input.int(12, "Formation months")\nK = input.int(1, "Skip months")\nr = close[21 * K] / close[21 * F] - 1\nif ta.change(month) != 0\n    if r > 0\n        strategy.entry("L", strategy.long)\n    else if ls\n        strategy.entry("S", strategy.short)\n    else\n        strategy.close("L")`,
+zmr:H('Z-score mean reversion')+`len = input.int(20, "Lookback")\nk = input.float(2, "Entry z")\nz = (close - ta.sma(close, len)) / ta.stdev(close, len)\nif strategy.position_size > 0 and z >= 0\n    strategy.close("L")\nif strategy.position_size < 0 and z <= 0\n    strategy.close("S")\nif strategy.position_size == 0 and z < -k\n    strategy.entry("L", strategy.long)\nif ls and strategy.position_size == 0 and z > k\n    strategy.entry("S", strategy.short)`,
+mmf:H('Momentum + MA filter')+`L = input.int(126, "Momentum days")\nm = ta.sma(close, input.int(200, "MA filter"))\nr = close / close[L] - 1\nplot(m)\nif r > 0 and close > m\n    strategy.entry("L", strategy.long)\nelse if ls and r < 0 and close < m\n    strategy.entry("S", strategy.short)\nelse\n    strategy.close_all()`,
+vt:H('Volatility targeting')+`tv = input.float(12, "Vol target %") / 100\nmx = input.float(1.5, "Max leverage")\nkp = input.float(20, "Rebalance band %") / 100\nvol = ta.stdev(math.log(close / close[1]), input.int(20, "Vol window")) * math.sqrt(252)\nw = math.min(mx, tv / vol)\ntarget = w * strategy.equity / close\ndiff = target - strategy.position_size\nif not na(diff) and (strategy.position_size == 0 or math.abs(diff) / strategy.position_size > kp)\n    strategy.order("rb", diff > 0 ? strategy.long : strategy.short, math.abs(diff))`};
+
+/* ---------- backtest engine ---------- */
+function ppyOf(bars){let wk=0;for(const b of bars.slice(-60)){const g=new Date(b.d+'T12:00:00').getDay();if(g===0||g===6)wk++}return wk?365:252}
+function align(syms){
+ const sets=syms.map(s=>new Map(A[s].bars.map(b=>[b.d,b])));let dates=[...sets[0].keys()].filter(d=>sets.every(m=>m.has(d))).sort();
+ return{dates,B:sets.map(m=>{const r=dates.map(d=>m.get(d));return{o:r.map(x=>x.o),h:r.map(x=>x.h),l:r.map(x=>x.l),c:r.map(x=>x.c)}})};
+}
+function backtest(st,p,ls,cost,sym){
+ const syms=st.multi===1?basket():st.multi===2?[sym,pairOf(sym)]:[sym];
+ if(syms.length<(st.multi===1?2:1)||syms.includes(undefined))return{err:'Tick at least two assets below to build a basket.'};
+ const{dates,B}=align(syms);if(dates.length<60)return{err:'Not enough overlapping history for this asset set.'};
+ const ppy=Math.max(...syms.map(s=>ppyOf(A[s].bars))),W=st.multi?st.run(B,p,ls,ppy):st.run(B[0],p,ls,ppy);
+ const T=dates.length,eq=[1],bh=[1],pos=[0],dr=[];let trades=0,wins=0,closed=0,tr=1,prev=Array(B.length).fill(0);
+ for(let t=1;t<T;t++){let r=0,b=0,turn=0;for(let i=0;i<B.length;i++){const ri=B[i].c[t]/B[i].c[t-1]-1,w=W[i][t-1]||0;r+=w*ri;b+=ri/B.length}
+  const now=W.map(w=>w[t]||0);for(let i=0;i<B.length;i++)turn+=Math.abs(now[i]-prev[i]);r-=turn*cost/1e4;
+  const n0=prev[0],n1=now[0];if(n1&&Math.sign(n1)!==Math.sign(n0))trades++;
+  tr*=1+r;if(n0&&Math.sign(n1)!==Math.sign(n0)){closed++;if(tr>1)wins++;}if(Math.sign(n1)!==Math.sign(n0))tr=1;
+  prev=now;dr.push(r);eq.push(eq[t-1]*(1+r));bh.push(bh[t-1]*(1+(st.multi===2?B[0].c[t]/B[0].c[t-1]-1:b)));pos.push(st.multi!==1?n1:now.reduce((a,x)=>a+Math.abs(x),0)*Math.sign(n1||1))}
+ const m=dr.reduce((a,x)=>a+x,0)/dr.length,sd=Math.sqrt(dr.reduce((a,x)=>a+(x-m)**2,0)/(dr.length-1)),yrs=(T-1)/ppy;
+ const mdd=arr=>{let pk=arr[0],d=0;for(const x of arr){pk=Math.max(pk,x);d=Math.min(d,x/pk-1)}return d};
+ let pk=1;const dd=eq.map(x=>(pk=Math.max(pk,x),x/pk-1));
+ const stat=e=>({tot:e[T-1]-1,cagr:Math.pow(e[T-1],1/yrs)-1,dd:mdd(e)});
+ const bd=bh.slice(1).map((x,i)=>x/bh[i]-1),bm=bd.reduce((a,x)=>a+x,0)/bd.length,bs=Math.sqrt(bd.reduce((a,x)=>a+(x-bm)**2,0)/(bd.length-1));
+ return{dates,eq,bh,dd,pos,syms,ppy,s:{...stat(eq),sh:sd?m/sd*Math.sqrt(ppy):NaN,trades:st.multi===1?countRebal(W):trades,win:st.multi===1?NaN:closed?wins/closed:NaN,exp:W[0].filter((x,i)=>W.some(w=>w[i])).length/T},
+  b:{...stat(bh),sh:bs?bm/bs*Math.sqrt(ppy):NaN}};
+}
+function countRebal(W){let n=0;for(let t=1;t<W[0].length;t++)if(W.some(w=>Math.abs(w[t]-w[t-1])>1e-9))n++;return n}
+const basket=()=>Object.keys(A).filter(s=>A[s].on);
+function pairOf(sym){const c=A[sym].meta.c,o=Object.keys(A).filter(s=>s!==sym);return o.find(s=>A[s].meta.c===c)||o[0]}
+
+/* ---------- UI ---------- */
+const cur={sym:'SPY',st:'ma2',vals:{}};
+try{const sv=JSON.parse(localStorage.getItem('ath')||'{}');Object.assign(cur,sv)}catch(e){}
+function save(){try{localStorage.setItem('ath',JSON.stringify(cur))}catch(e){}}
+function fillAssets(){
+ const g={};Object.keys(A).forEach(s=>(g[A[s].meta.c]??=[]).push(s));if(!A[cur.sym])cur.sym='SPY';
+ $('asset').innerHTML=Object.entries(g).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(s=>`<option ${s===cur.sym?'selected':''}>${esc(s)}</option>`).join('')}</optgroup>`).join('');
+ $('assets').innerHTML=Object.keys(A).map(s=>`<label class="chk"><input type="checkbox" data-s="${esc(s)}" ${A[s].on?'checked':''}> ${esc(s)} <span class="src ${A[s].src==='sim'?'sim':''}">${A[s].src==='sim'?'simulated':esc(A[s].src)+' · '+A[s].bars.length+' bars'}</span></label>`).join('');
+}
+$('strat').innerHTML=S.map((s,i)=>`<option value="${s.id}">${i+1}. ${esc(s.n)}</option>`).join('');
+function paramsUI(){const st=S.find(s=>s.id===cur.st),v=cur.vals[st.id]||{};
+ $('params').innerHTML=st.ps.map(p=>`<label class="f">${esc(p.label)}<input type="number" data-k="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v[p.k]??p.def}"></label>`).join('');}
+function pvals(st){const v=cur.vals[st.id]||{},o={};st.ps.forEach(p=>{const x=+v[p.k];o[p.k]=isFinite(x)&&v[p.k]!==''?Math.min(p.max,Math.max(p.min,x)):p.def});return o}
+
+function draw(){
+ const st=S.find(s=>s.id===cur.st),R=backtest(st,pvals(st),$('ls').checked,+$('cost').value||0,cur.sym);
+ $('rname').textContent=`§${st.sec} · ${st.n}`;$('rtext').textContent=st.txt;$('copy').hidden=!PINE[st.id];
+ if(R.err){$('kpis').innerHTML=`<div class="kpi" style="grid-column:1/-1"><span>${esc(R.err)}</span></div>`;$('eq').innerHTML='';$('dd').innerHTML='';return}
+ const src=[...new Set(R.syms.map(s=>A[s].src))],simd=src.includes('sim');
+ $('title').textContent=`${st.n} on ${st.multi===1?'a '+R.syms.length+'-asset basket':R.syms.join(' / ')}: ${pct(R.s.cagr)} a year vs ${pct(R.b.cagr)} buy and hold`;
+ $('bhname').textContent=st.multi===1?'Equal-weight basket':'Buy and hold '+R.syms[0];
+ $('dataline').innerHTML=`${esc(R.dates[0])} to ${esc(R.dates.at(-1))} · ${R.dates.length} bars · ${R.ppy} bars a year · ${simd?'<span class="src sim">simulated prices: load real data below</span>':'<span class="src">'+esc(src.join(', '))+' prices</span>'}`;
+ const k=(l,v,b,neg)=>`<div class="kpi"><span>${l}</span><b class="${neg?'neg':''}">${v}</b><i>${b}</i></div>`;
+ $('kpis').innerHTML=k('Total return',pct(R.s.tot,0),'B&amp;H '+pct(R.b.tot,0),R.s.tot<0)+k('CAGR',pct(R.s.cagr),'B&amp;H '+pct(R.b.cagr),R.s.cagr<0)+k('Sharpe',num(R.s.sh),'B&amp;H '+num(R.b.sh))+k('Max drawdown',pct(R.s.dd,0),'B&amp;H '+pct(R.b.dd,0),true)
+  +k(st.multi===1?'Rebalances':'Trades',R.s.trades,'&nbsp;')+k('Win rate',isFinite(R.s.win)?pct(R.s.win,0):'–',st.multi===1?'basket strategy':'closed trades')+k('In market',pct(R.s.exp,0),'of days')+k('Cost',(+$('cost').value||0)+' bps','per unit traded');
+ window._R=R;chart();lead();save();
+}
+function chart(){
+ const R=window._R;if(!R)return;const s=$('eq'),W=s.clientWidth,Ht=s.clientHeight,pl=W<520?6:48,pr=8,pt=10,pb=W<520?8:24,n=R.eq.length;
+ const lg=x=>Math.log(x),all=[...R.eq,...R.bh],lo=lg(Math.min(...all)),hi=lg(Math.max(...all)),X=i=>pl+(W-pl-pr)*i/(n-1),Y=v=>pt+(Ht-pt-pb)*(1-(lg(v)-lo)/((hi-lo)||1));
+ const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+ let ticks='';if(W>=520){const ln=[];for(let e=Math.floor(Math.log10(Math.exp(lo))*4)/4;e<=hi/Math.LN10+.01;e+=.25){const v=10**e;if(lg(v)>=lo&&lg(v)<=hi)ln.push(v)}
+  (ln.length>6?ln.filter((_,i)=>i%2===0):ln).forEach(v=>{ticks+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${((v-1)*100).toFixed(0)}%</text>`});
+  [0,.5,1].forEach(f=>{const i=Math.round(f*(n-1));ticks+=`<text x="${X(i)}" y="${Ht-6}" text-anchor="${f?f===1?'end':'middle':'start'}" font-size="12" fill="var(--mut)">${esc(R.dates[i].slice(0,7))}</text>`})}
+ s.innerHTML=ticks+`<path d="${path(R.bh)}" fill="none" stroke="var(--bh)" stroke-width="1.5"/><path class="eq" d="${path(R.eq)}" fill="none" stroke="var(--red)" stroke-width="2.2"/>`;
+ const d=$('dd'),w2=d.clientWidth,h2=d.clientHeight,band=26,mn=Math.min(...R.dd,-.01),X2=i=>pl+(w2-pl-pr)*i/(n-1);
+ let strip='';for(let i=0;i<n;){const v=Math.sign(R.pos[i]);let j=i;while(j<n&&Math.sign(R.pos[j])===v)j++;if(v)strip+=`<rect x="${X2(i)}" y="0" width="${Math.max(1,X2(j-1)-X2(i)+1)}" height="${band-8}" fill="${v>0?'var(--sl)':'var(--red)'}" opacity="${v>0?.8:.5}"/>`;i=j}
+ const Yd=v=>band+(h2-band-4)*(v/mn);
+ d.innerHTML=strip+`<path d="M${pl} ${band}${R.dd.map((v,i)=>'L'+X2(i).toFixed(1)+' '+Yd(v).toFixed(1)).join('')}L${w2-pr} ${band}Z" fill="var(--red)" opacity=".18"/>`+(w2>=520?`<text x="${pl-6}" y="${h2-6}" text-anchor="end" font-size="12" fill="var(--mut)">${pct(mn,0)}</text><text x="${pl-6}" y="14" text-anchor="end" font-size="12" fill="var(--mut)">pos</text>`:'');
+}
+new ResizeObserver(chart).observe($('eqfig'));
+function lead(){
+ const ls=$('ls').checked,cost=+$('cost').value||0,rows=S.map(st=>({st,R:backtest(st,pvals(st),ls,cost,cur.sym)})).filter(x=>!x.R.err).sort((a,b)=>(b.R.s.sh||-9)-(a.R.s.sh||-9));
+ $('lbtitle').textContent=`All 15 ranked on ${cur.sym} by Sharpe`;
+ $('lbsub').textContent=`Single-asset strategies trade ${cur.sym}. Pairs trading uses ${pairOf(cur.sym)} as the second leg, and the basket strategies use the ${basket().length} ticked assets. Click a row to chart it. Every strategy uses its current settings.`;
+ $('lb').innerHTML=rows.map(({st,R})=>`<tr data-id="${st.id}" class="${st.id===cur.st?'on':''}"><td>${esc(st.n)}</td><td class="hide-s">${st.sec}</td><td class="${R.s.tot<0?'neg':''}">${pct(R.s.tot,0)}</td><td class="${R.s.cagr<0?'neg':''}">${pct(R.s.cagr)}</td><td>${num(R.s.sh)}</td><td>${pct(R.s.dd,0)}</td><td class="hide-s">${R.s.trades}</td><td class="hide-s">${pct(R.s.exp,0)}</td></tr>`).join('')
+  +(bhR=>bhR?`<tr><td>Buy and hold ${esc(cur.sym)}</td><td class="hide-s">–</td><td>${pct(bhR.b.tot,0)}</td><td>${pct(bhR.b.cagr)}</td><td>${num(bhR.b.sh)}</td><td>${pct(bhR.b.dd,0)}</td><td class="hide-s">1</td><td class="hide-s">100%</td></tr>`:'')(rows.find(r=>!r.st.multi)?.R);
+}
+$('cards').innerHTML=S.map((s,i)=>`<div class="card"><span class="sec">§${s.sec}${s.multi?' · basket':''}</span><h3>${i+1}. ${esc(s.n)}</h3><p>${esc(s.txt)}</p>${PINE[s.id]?`<details><summary style="cursor:pointer">Pine Script</summary><pre><code>${esc(PINE[s.id])}</code></pre></details>`:'<span class="note">Basket strategy: runs in the hub only.</span>'}</div>`).join('');
+
+/* events */
+$('asset').onchange=e=>{cur.sym=e.target.value;draw()};
+$('strat').onchange=e=>{cur.st=e.target.value;paramsUI();draw()};
+$('params').oninput=e=>{const k=e.target.dataset.k;if(!k)return;(cur.vals[cur.st]??={})[k]=e.target.value;draw()};
+$('ls').onchange=draw;$('cost').oninput=draw;
+$('lb').onclick=e=>{const id=e.target.closest('tr')?.dataset.id;if(!id)return;cur.st=id;$('strat').value=id;paramsUI();draw();window.scrollTo({top:0,behavior:'smooth'})};
+$('assets').onchange=e=>{const s=e.target.dataset.s;if(s){A[s].on=e.target.checked;draw()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(PINE[cur.st]);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked: open it in the rule book'}setTimeout(()=>$('copy').textContent='Copy Pine Script',2000)};
+$('csvgo').onclick=()=>{const name=$('cname').value.trim().slice(0,24)||'MY-ASSET',bars=[];
+ for(const line of $('csv').value.split(/\r?\n/)){const f=line.split(/[,;\t]/).map(x=>x.trim());if(f.length<5||!/^\d{4}-\d{2}-\d{2}/.test(f[0]))continue;const[o,h,l,c]=f.slice(1,5).map(Number);if([o,h,l,c].every(x=>x>0))bars.push({d:f[0].slice(0,10),o,h,l,c})}
+ bars.sort((a,b)=>a.d<b.d?-1:1);if(bars.length<60){$('prog').textContent=`Found ${bars.length} valid rows. At least 60 are needed.`;return}
+ A[name]={meta:{s:name,k:'csv',c:'Imported'},bars,src:'CSV',on:false};cur.sym=name;fillAssets();draw();$('prog').textContent=`Imported ${bars.length} bars for ${name}.`};
+
+/* ---------- live data via the viewer's Tauric connector ---------- */
+let mcp=null;
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+async function fetchBars(meta,years){
+ const tool=meta.k==='crypto'?'get_crypto_history':meta.k==='future'?'get_futures_history':'get_security_history',
+  key=meta.k==='crypto'?'pair':meta.k==='future'?'root':'symbol',span=meta.k==='crypto'?182:364;
+ let end=ymd(new Date(Date.now()-864e5)),stop=addDays(end,-Math.round(365.25*years)),out=new Map(),guard=0;
+ while(end>stop&&guard++<14){let start=addDays(end,-span);if(start<stop)start=stop;
+  let res;try{res=await mcp.callTool('Tauric',tool,{[key]:meta.s,start,end})}catch(e){if(out.size)break;throw e}
+  const p=res?.payload??res,data=p?.data||[];for(const b of data)if(b.close>0)out.set(b.date,{d:b.date,o:+b.open||+b.close,h:+b.high||+b.close,l:+b.low||+b.close,c:+b.close});
+  const hf=p?.coverage?.history_from;if(hf&&start<=hf)break;end=addDays(start,-1);$('prog').textContent=`${meta.s}: ${out.size} bars so far…`}
+ return[...out.values()].sort((a,b)=>a.d<b.d?-1:1);
+}
+async function loadSyms(syms){
+ if(!mcp){$('prog').textContent='Live prices need the Tauric connector, and this view can’t reach it. Paste a CSV instead.';return}
+ const yrs=+$('yrs').value;let ok=0;
+ for(const s of syms){$('prog').textContent=`Loading ${s}…`;try{const bars=await fetchBars(A[s].meta,yrs);if(bars.length>=60){A[s].bars=bars;A[s].src='Tauric';ok++}else $('prog').textContent=`${s}: only ${bars.length} bars returned, keeping the previous data.`}
+  catch(e){$('prog').textContent=`${s}: ${e?.code||e?.message||'request failed'}. Kept the previous data.`;await new Promise(r=>setTimeout(r,1200))}
+  fillAssets();draw()}
+ $('prog').textContent=`Loaded real prices for ${ok} of ${syms.length} assets. Crypto history starts 2024-07-01 and futures 2021-09.`;
+}
+$('load').onclick=()=>loadSyms([...new Set([cur.sym,...basket()])]);
+$('add').onclick=()=>{const s=$('nsym').value.trim().toUpperCase().replace(/[^A-Z0-9.\-:]/g,'').slice(0,20);if(!s)return;
+ const k=$('nkind').value;A[s]={meta:{s,k,c:k==='crypto'?'Crypto':k==='future'?'Futures':'Stocks'},bars:A[s]?.bars||simulate({p0:100,v:.3,m:.08,k},s.length*31),src:A[s]?.src||'sim',on:true};cur.sym=s;fillAssets();loadSyms([s])};
+
+fillAssets();$('strat').value=cur.st;if(!S.some(s=>s.id===cur.st)){cur.st='ma2';$('strat').value='ma2'}paramsUI();draw();
+(async()=>{try{mcp=await window.claude?.use?.('mcp')}catch(e){mcp=null}
+ if(mcp){$('prog').textContent='Tauric connector found. Loading real prices for '+cur.sym+'…';loadSyms([cur.sym])}
+ else $('prog').textContent='Showing simulated prices. Live loading works when this page is opened on claude.ai with the Tauric connector.'})();
+}
+</script>
+</body></html>
