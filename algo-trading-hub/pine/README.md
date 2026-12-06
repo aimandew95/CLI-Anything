@@ -1,5 +1,7 @@
 # 151 Trading Strategies: TradingView scripts
 
+**Out-of-sample filter:** only the 10 strategies that still worked on 2019–2026 data they were never tuned on are kept in this folder. The five that failed on BTC, ETH and gold are in `rejected/`. See `../results/out-of-sample-2019-2026.md`.
+
 These are 15 Pine Script v5 strategies from Kakushadze & Serur, *151 Trading Strategies* (SSRN 3247865, 2018). They follow the same rules as `../index.html`, and each script names its section of the paper.
 
 Every script shares these settings:
