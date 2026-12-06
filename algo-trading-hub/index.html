@@ -338,6 +338,7 @@ $('load').onclick=()=>loadSyms([...new Set([cur.sym,...basket()])]);
 $('add').onclick=()=>{const s=$('nsym').value.trim().toUpperCase().replace(/[^A-Z0-9.\-:]/g,'').slice(0,20);if(!s)return;
  const k=$('nkind').value;A[s]={meta:{s,k,c:k==='crypto'?'Crypto':k==='future'?'Futures':'Stocks'},bars:A[s]?.bars||simulate({p0:100,v:.3,m:.08,k},s.length*31),src:A[s]?.src||'sim',on:true};cur.sym=s;fillAssets();loadSyms([s])};
 
+window.hub={A,S,backtest};
 fillAssets();$('strat').value=cur.st;if(!S.some(s=>s.id===cur.st)){cur.st='ma2';$('strat').value='ma2'}paramsUI();draw();
 (async()=>{try{mcp=await window.claude?.use?.('mcp')}catch(e){mcp=null}
  if(mcp){$('prog').textContent='Tauric connector found. Loading real prices for '+cur.sym+'…';loadSyms([cur.sym])}
