@@ -1,0 +1,41 @@
+//@version=5
+strategy("151TS 06 · Donchian channel fade", shorttitle="151TS 06", overlay=true, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, use_bar_magnifier=true, margin_long=100, margin_short=100, pyramiding=0)
+// Kakushadze & Serur, "151 Trading Strategies" (SSRN 3247865, 2018), section 3.15.
+// Real costs: set Properties > Commission and Slippage to your broker's figures (see README.md, "Real costs").
+// Orders are decided at the bar close and fill at the next bar's open. Run on the daily chart.
+gW = "Backtest window"
+startT = input.time(timestamp("2016-12-01T00:00:00"), "Start (10 years)", group=gW)
+endT = input.time(timestamp("2099-12-31T00:00:00"), "End", group=gW)
+inWin = time >= startT and time <= endT
+ls = input.bool(false, "Allow shorts", group="Rules")
+ppy = syminfo.type == "crypto" ? 365 : 252
+
+len = input.int(20, "Channel days", minval=2, group="Rules")
+e = input.float(10, "Entry band %", minval=1, maxval=49, group="Rules") / 100
+up = ta.highest(high, len)[1]
+dn = ta.lowest(low, len)[1]
+z = (close - dn) / math.max(up - dn, syminfo.mintick)
+plot(up, "Ceiling", color.new(color.red, 0))
+plot(dn, "Floor", color.new(color.blue, 0))
+var int st = 0
+if not na(z)
+    if st == 1 and z >= 0.5
+        st := 0
+    if st == -1 and z <= 0.5
+        st := 0
+    if st == 0 and z <= e
+        st := 1
+    if st == 0 and ls and z >= 1 - e
+        st := -1
+sig = st
+
+// ---- execution: hold the target state sig (1 long, -1 short, 0 flat) ----
+if inWin
+    if sig == 1 and strategy.position_size <= 0
+        strategy.entry("L", strategy.long)
+    else if sig == -1 and strategy.position_size >= 0
+        strategy.entry("S", strategy.short)
+    else if sig == 0 and strategy.position_size != 0
+        strategy.close_all(comment="flat")
+if time > endT and strategy.position_size != 0
+    strategy.close_all(comment="window end")

@@ -1,0 +1,55 @@
+//@version=5
+strategy("151TS 15 · Pairs trading", shorttitle="151TS 15", overlay=true, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, use_bar_magnifier=true, margin_long=100, margin_short=100, pyramiding=0)
+// Kakushadze & Serur, "151 Trading Strategies" (SSRN 3247865, 2018), section 3.8.
+// Real costs: set Properties > Commission and Slippage to your broker's figures (see README.md, "Real costs").
+// Orders are decided at the bar close and fill at the next bar's open. Run on the daily chart.
+gW = "Backtest window"
+startT = input.time(timestamp("2016-12-01T00:00:00"), "Start (10 years)", group=gW)
+endT = input.time(timestamp("2099-12-31T00:00:00"), "End", group=gW)
+inWin = time >= startT and time <= endT
+ls = input.bool(true, "Allow shorts", group="Rules")
+ppy = syminfo.type == "crypto" ? 365 : 252
+
+gP = "Pair"
+other = input.symbol("NASDAQ:QQQ", "Other leg", group=gP)
+role = input.string("Leg A", "This chart is", options=["Leg A", "Leg B"], group=gP, tooltip="Spread = ln A - beta * ln B. Run one copy on A's chart (role Leg A) and one on B's chart (role Leg B).")
+T = input.int(60, "Lookback days", minval=10, group="Rules")
+k = input.float(2, "Entry z", minval=0.5, step=0.25, group="Rules")
+x = input.float(0.5, "Exit z", minval=0, step=0.25, group="Rules")
+band = input.float(10, "Rebalance band %", minval=0, step=1, group="Execution") / 100
+isA = role == "Leg A"
+oc = request.security(other, timeframe.period, close)
+la = math.log(isA ? close : oc)
+lb = math.log(isA ? oc : close)
+mx = ta.sma(lb, T)
+my = ta.sma(la, T)
+cv = ta.sma(la * lb, T) - mx * my
+vx = ta.sma(lb * lb, T) - mx * mx
+beta = vx > 0 ? cv / vx : 1.0
+sp = la - beta * lb
+sd = ta.stdev(sp, T)
+z = sd > 0 ? (sp - ta.sma(sp, T)) / sd : na
+var int st = 0
+if not na(z)
+    if st != 0 and math.abs(z) < x
+        st := 0
+    if st == 0 and z > k
+        st := -1
+    if st == 0 and z < -k
+        st := 1
+g = 1 + math.abs(beta)
+wRaw = isA ? st / g : -st * beta / g
+w = ls ? wRaw : math.max(wRaw, 0)
+doRb = true
+
+// ---- execution: rebalance to target weight w (fraction of equity, negative = short) ----
+if inWin and doRb and not na(w)
+    tgt = w * strategy.equity / close
+    pos = strategy.position_size
+    diff = tgt - pos
+    if w == 0 and pos != 0
+        strategy.close_all(comment="flat")
+    else if w != 0 and (pos == 0 or math.sign(tgt) != math.sign(pos) or math.abs(diff) > band * math.abs(tgt))
+        strategy.order("rb", diff > 0 ? strategy.long : strategy.short, math.abs(diff))
+if time > endT and strategy.position_size != 0
+    strategy.close_all(comment="window end")

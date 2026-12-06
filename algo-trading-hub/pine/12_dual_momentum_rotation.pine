@@ -1,0 +1,53 @@
+//@version=5
+strategy("151TS 12 · Dual-momentum rotation", shorttitle="151TS 12", overlay=true, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, use_bar_magnifier=true, margin_long=100, margin_short=100, pyramiding=0)
+// Kakushadze & Serur, "151 Trading Strategies" (SSRN 3247865, 2018), section 4.1.2.
+// Real costs: set Properties > Commission and Slippage to your broker's figures (see README.md, "Real costs").
+// Orders are decided at the bar close and fill at the next bar's open. Run on the daily chart.
+gW = "Backtest window"
+startT = input.time(timestamp("2016-12-01T00:00:00"), "Start (10 years)", group=gW)
+endT = input.time(timestamp("2099-12-31T00:00:00"), "End", group=gW)
+inWin = time >= startT and time <= endT
+ls = input.bool(false, "Allow shorts", group="Rules")
+ppy = syminfo.type == "crypto" ? 365 : 252
+gB = "Basket (the chart symbol is member 0)"
+s1 = input.symbol("NASDAQ:QQQ", "Member 1", group=gB)
+u1 = input.bool(true, "Use member 1", group=gB)
+s2 = input.symbol("AMEX:GLD", "Member 2", group=gB)
+u2 = input.bool(true, "Use member 2", group=gB)
+s3 = input.symbol("BITSTAMP:BTCUSD", "Member 3", group=gB)
+u3 = input.bool(true, "Use member 3", group=gB)
+s4 = input.symbol("NASDAQ:AAPL", "Member 4", group=gB)
+u4 = input.bool(true, "Use member 4", group=gB)
+// Run one copy of this script on the chart of EACH basket member (with the other members listed here).
+// Each copy trades only its own chart symbol at its own weight; together the copies form the portfolio.
+L = input.int(126, "Momentum days", minval=2, group="Rules")
+N = input.int(1, "Hold top N", minval=1, maxval=5, group="Rules")
+R = input.int(21, "Rebalance days", minval=1, group="Rules")
+band = input.float(10, "Rebalance band %", minval=0, step=1, group="Execution") / 100
+ret() => close / close[L] - 1
+r0 = ret()
+x1 = request.security(s1, timeframe.period, ret())
+x2 = request.security(s2, timeframe.period, ret())
+x3 = request.security(s3, timeframe.period, ret())
+x4 = request.security(s4, timeframe.period, ret())
+r1 = u1 ? x1 : na
+r2 = u2 ? x2 : na
+r3 = u3 ? x3 : na
+r4 = u4 ? x4 : na
+better = (not na(r1) and r1 > r0 ? 1 : 0) + (not na(r2) and r2 > r0 ? 1 : 0) + (not na(r3) and r3 > r0 ? 1 : 0) + (not na(r4) and r4 > r0 ? 1 : 0)
+var float w = 0.0
+doRb = bar_index % R == 0
+if doRb and not na(r0)
+    w := better < N and r0 > 0 ? 1.0 / N : 0.0
+
+// ---- execution: rebalance to target weight w (fraction of equity, negative = short) ----
+if inWin and doRb and not na(w)
+    tgt = w * strategy.equity / close
+    pos = strategy.position_size
+    diff = tgt - pos
+    if w == 0 and pos != 0
+        strategy.close_all(comment="flat")
+    else if w != 0 and (pos == 0 or math.sign(tgt) != math.sign(pos) or math.abs(diff) > band * math.abs(tgt))
+        strategy.order("rb", diff > 0 ? strategy.long : strategy.short, math.abs(diff))
+if time > endT and strategy.position_size != 0
+    strategy.close_all(comment="window end")

@@ -1,0 +1,33 @@
+//@version=5
+strategy("151TS 07 · Trend following, volatility-scaled", shorttitle="151TS 07", overlay=true, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.05, slippage=2, use_bar_magnifier=true, margin_long=25, margin_short=25, pyramiding=0)
+// Kakushadze & Serur, "151 Trading Strategies" (SSRN 3247865, 2018), section 10.4.
+// Real costs: set Properties > Commission and Slippage to your broker's figures (see README.md, "Real costs").
+// Orders are decided at the bar close and fill at the next bar's open. Run on the daily chart.
+gW = "Backtest window"
+startT = input.time(timestamp("2016-12-01T00:00:00"), "Start (10 years)", group=gW)
+endT = input.time(timestamp("2099-12-31T00:00:00"), "End", group=gW)
+inWin = time >= startT and time <= endT
+ls = input.bool(false, "Allow shorts", group="Rules")
+ppy = syminfo.type == "crypto" ? 365 : 252
+
+L = input.int(63, "Lookback days", minval=2, group="Rules")
+tv = input.float(15, "Vol target %", minval=1, group="Rules") / 100
+mx = input.float(2, "Max leverage", minval=0.25, step=0.25, group="Rules")
+band = input.float(10, "Rebalance band %", minval=0, step=1, group="Execution") / 100
+vol = ta.stdev(math.log(close / close[1]), 63) * math.sqrt(ppy)
+r = close / close[L] - 1
+raw = math.sign(r) * math.min(mx, tv / vol)
+w = na(raw) ? 0.0 : ls ? raw : math.max(raw, 0)
+doRb = true
+
+// ---- execution: rebalance to target weight w (fraction of equity, negative = short) ----
+if inWin and doRb and not na(w)
+    tgt = w * strategy.equity / close
+    pos = strategy.position_size
+    diff = tgt - pos
+    if w == 0 and pos != 0
+        strategy.close_all(comment="flat")
+    else if w != 0 and (pos == 0 or math.sign(tgt) != math.sign(pos) or math.abs(diff) > band * math.abs(tgt))
+        strategy.order("rb", diff > 0 ? strategy.long : strategy.short, math.abs(diff))
+if time > endT and strategy.position_size != 0
+    strategy.close_all(comment="window end")
